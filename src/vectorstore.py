@@ -15,7 +15,11 @@ RRF_K = 60
 
 @lru_cache(maxsize=1)
 def get_embeddings():
-    # Loaded lazily so importing this module stays fast
+    # Import directly first so a missing native/transitive dependency is visible
+    # in the traceback rather than masked by LangChain's generic ImportError.
+    from fastembed import TextEmbedding  # noqa: F401
+
+    # Loaded lazily so importing this module stays fast.
     return FastEmbedEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2", threads=1)
 
 
