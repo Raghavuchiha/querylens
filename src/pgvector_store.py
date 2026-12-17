@@ -1,10 +1,13 @@
 """Persistent, user-scoped retrieval through Supabase PostgREST."""
+import logging
 import os
 import uuid
 import requests
 from fastapi import HTTPException
 from models import Chunk, RetrievalResult
 from vectorstore import get_embeddings, BM25Search, hybrid_search
+
+logger = logging.getLogger(__name__)
 
 def conversation_uuid(user_id, conversation_id):
     try:
@@ -45,7 +48,11 @@ class PgVectorStore:
         return rows
 
     def save(self, documents, chunks):
-        vectors = get_embeddings().embed_documents([c.text for c in chunks])
+        try:
+            vectors = get_embeddings().embed_documents([c.text for c in chunks])
+        except Exception as exc:
+            logger.exception("Embedding generation failed during upload")
+            raise HTTPException(503, "Embedding model unavailable. Please try again later.") from exc
         payload = [{"id": c.chunk_id, "document_id": c.doc_id, "content": c.text,
                     "chunk_index": c.chunk_index, "page": c.page,
                     "embedding": [float(v) for v in vector]}
